@@ -18,20 +18,20 @@
     const n = comps.length;
     if (!n) return { mismatches: 0, total: 0 };
     let sx = 0, sy = 0;
-    for (const c of comps) { sx += c.ln_tvl; sy += c.ln_mcap; }
+    for (const c of comps) { sx += Math.log(c.tvl_usd); sy += Math.log(c.mcap_usd); }
     const mx = sx / n, my = sy / n;
     let sxx = 0, sxy = 0;
     for (const c of comps) {
-      const dx = c.ln_tvl - mx;
+      const dx = Math.log(c.tvl_usd) - mx;
       sxx += dx * dx;
-      sxy += dx * (c.ln_mcap - my);
+      sxy += dx * (Math.log(c.mcap_usd) - my);
     }
     const b = sxy / sxx;
     const a = my - b * mx;
     const k = data.model.shrinkage_k;
     const catMap = new Map();
     for (const c of comps) {
-      const res = c.ln_mcap - (a + b * c.ln_tvl);
+      const res = Math.log(c.mcap_usd) - (a + b * Math.log(c.tvl_usd));
       const cur = catMap.get(c.category) || { sum: 0, n: 0 };
       cur.sum += res;
       cur.n += 1;
