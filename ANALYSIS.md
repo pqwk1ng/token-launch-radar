@@ -32,5 +32,5 @@ Growth (`change_7d`) and maturity (`age`) terms were tested via leave-one-out cr
 
 ## 3. Launch Odds & Farm Plans
 
-- **Launch odds:** Hierarchical `age_bucket × category` cohorts with empirical Bayes shrinkage (`mAge = 5`, `mCell = 15`). Expected value (`implied_value_usd × launch_odds`) is reported as secondary information; board ranking remains strictly by `implied_value_usd`.
+- **Launch odds:** Hierarchical `age_bucket × category` cohorts over the `442`-protocol strict 10-field comparable set (base rate `55.20%`) with empirical Bayes shrinkage (`mAge = 5`, `mCell = 15`): LOO Brier `0.192446` vs base `0.248415`; age-stratified 70/30 time-split Brier `0.204217` vs base `0.245324`. Expected value (`implied_value_usd × launch_odds`) is reported as secondary information; board ranking remains strictly by `implied_value_usd`.
 - **Farm plans:** 7 concrete steps per protocol (20–600 chars each) with explicit costs and durations, parameterized by category, primary chain, TVL tier, and protocol age, using gas constants: Ethereum `$12`, Solana `$0.05`, major L2 `$1`, other chains `$0.50`.

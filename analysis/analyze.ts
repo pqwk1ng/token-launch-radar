@@ -109,9 +109,11 @@ function daysBetween(listedAt: string | null, asOf: string): number {
   return Math.max(0, Math.round((t2 - t1) / 86_400_000));
 }
 
-function ageBucket(days: number): string {
+function ageBucket(listedAt: string | null, asOf: string): string {
+  if (!listedAt) return 'unknown';
+  const days = daysBetween(listedAt, asOf);
   if (days < 180) return '<6m';
-  if (days < 365) return '6-12m';
+  if (days < 365) return '6m-1y';
   if (days < 730) return '1-2y';
   if (days < 1095) return '2-3y';
   return '3y+';
@@ -256,19 +258,25 @@ console.log(`In-sample R2 (k=50): ${r2K50.toFixed(4)}`);
 console.log(`LOO RMSE: k=50 ${looRmseK50.toFixed(4)} vs global ${looRmseGlobal.toFixed(4)}`);
 console.log(`Residuals: P25=${p25.toFixed(4)} (x${Math.exp(p25).toFixed(4)}), P75=${p75.toFixed(4)} (x${Math.exp(p75).toFixed(4)})`);
 
-// 3. Launch odds (hierarchical age-bucket x category over clean comparable set)
-// Clean comparable set = tokenized (excluding CEX/derivative/versioned/wrapped/exchange/parent?) or tokenized + ranked?
-// Let's check: 442 protocols! 213 ranked + 229? Wait: 442 - 213 = 229, or 416 tokenized + ...
-// Let's test clean comparable set = all protocols in snapshot that pass the strict screen (not excluded by screenReason).
+// 3. Launch odds (hierarchical age-bucket x category over 442-protocol strict 10-field comparable set)
+function passesStrict10Field(p: Protocol): boolean {
+  const cat = p.category ?? '';
+  if (cat === 'CEX') return false;
+  if (DERIVATIVE_CATEGORIES.has(cat)) return false;
+  if (isExchangePrefix(p.name)) return false;
+  if (isVersionedName(p.name)) return false;
+  if (isWrappedOrStakedName(p.name)) return false;
+  return true;
+}
+
 const cleanSet: { p: Protocol; hasTok: boolean; ageB: string; cat: string; days: number }[] = [];
 for (const p of snapshot.protocols) {
-  const res = screenReason(p, snapshot.floor_usd);
-  if (!res.excluded) {
+  if (passesStrict10Field(p)) {
     const d = daysBetween(p.listed_at, snapshot.as_of);
     cleanSet.push({
       p,
       hasTok: hasToken(p),
-      ageB: ageBucket(d),
+      ageB: ageBucket(p.listed_at, snapshot.as_of),
       cat: p.category ?? 'Other',
       days: d,
     });

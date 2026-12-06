@@ -218,9 +218,11 @@ function daysBetween(listedAt: string | null, asOf: string): number {
   return Math.max(0, Math.round((t2 - t1) / 86_400_000));
 }
 
-function ageBucket(days: number): string {
+function ageBucket(listedAt: string | null, asOf: string): string {
+  if (!listedAt) return 'unknown';
+  const days = daysBetween(listedAt, asOf);
   if (days < 180) return '<6m';
-  if (days < 365) return '6-12m';
+  if (days < 365) return '6m-1y';
   if (days < 730) return '1-2y';
   if (days < 1095) return '2-3y';
   return '3y+';
@@ -420,12 +422,21 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
   const p25Mult = Math.exp(p25);
   const p75Mult = Math.exp(p75);
 
-  // Launch odds: hierarchical age-bucket x category over clean comparable set
+  // Launch odds: hierarchical age-bucket x category over 442-protocol strict 10-field comparable set
+  const passesStrict10Field = (p: Protocol): boolean => {
+    const cat = p.category ?? '';
+    if (cat === 'CEX' || DERIVATIVE_CATEGORIES.has(cat)) return false;
+    const lower = p.name.trim().toLowerCase();
+    if (EXCHANGE_PREFIXES.some((ex) => lower.startsWith(ex.toLowerCase()))) return false;
+    if (/\s+(?:v\d+(?:\.\d+)*|\d+\.\d+)$/i.test(p.name.trim())) return false;
+    if (/\b(?:wrapped|staked|staking)\b/i.test(p.name)) return false;
+    return true;
+  };
   const cleanAll = snapshot.protocols
-    .filter((p) => !screenProtocol(p, snapshot.floor_usd).excluded)
+    .filter(passesStrict10Field)
     .map((p) => ({
       hasTok: hasToken(p),
-      ageB: ageBucket(daysBetween(p.listed_at, snapshot.as_of)),
+      ageB: ageBucket(p.listed_at, snapshot.as_of),
       cat: p.category ?? 'Other',
     }));
   const mAge = 5;
@@ -457,7 +468,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     const cat = p.category ?? 'Other';
     const primaryChain = p.chains[0] ?? 'Ethereum';
     const ageDays = daysBetween(p.listed_at, snapshot.as_of);
-    const ageB = ageBucket(ageDays);
+    const ageB = ageBucket(p.listed_at, snapshot.as_of);
     const lnTvl = Math.log(Math.max(1, p.tvl_usd));
     const globalPredLn = globalFit.a + globalFit.b * lnTvl;
     const st = catStats.get(cat);
