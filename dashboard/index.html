@@ -1,15 +1,125 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar: pre-token protocols ranked by implied value</title>
-<link rel="stylesheet" href="app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Token Launch Radar — Pre-Token Valuation &amp; Farm Plans</title>
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board">Skip to the board</a>
-<main id="board" tabindex="-1" aria-busy="true"></main>
-<script src="../data.js"></script>
-<script src="app.js"></script>
+  <header class="topbar">
+    <div class="brand">
+      <span class="radar-dot" aria-hidden="true"></span>
+      <div>
+        <h1>Token Launch Radar</h1>
+        <p class="subtitle" id="meta-line">Loading snapshot…</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-view="board" role="tab" aria-selected="true">Pre-Token Radar</button>
+      <button class="tab" data-view="live" role="tab" aria-selected="false">Live Tokens</button>
+      <button class="tab" data-view="funnel" role="tab" aria-selected="false">Audit Funnel</button>
+      <button class="tab" data-view="model" role="tab" aria-selected="false">Model &amp; Validation</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="kpis" id="kpi-strip"></section>
+
+    <section id="view-board" class="view active">
+      <div class="controls">
+        <input id="search-input" type="search" placeholder="Search protocol or slug…" aria-label="Search protocols">
+        <select id="cat-filter" aria-label="Filter by category"><option value="">All Categories</option></select>
+        <select id="chain-filter" aria-label="Filter by chain"><option value="">All Chains</option></select>
+        <button id="toggle-watchlist" class="toggle-btn" type="button">Watchlist (40)</button>
+        <button id="toggle-risk" class="toggle-btn" type="button">Risk-Flagged (35)</button>
+        <span class="result-count" id="result-count"></span>
+      </div>
+
+      <div id="risk-banner" class="banner hidden">
+        <strong>Two-Tier Derivative Screen Active:</strong> Protocols below the $50M watchlist floor in derivative categories (Bridge, Canonical Bridge, Liquid Staking, Liquid Restaking, Restaked BTC) are retained with a <code>category_risk</code> flag rather than excluded.
+      </div>
+
+      <div class="table-wrap">
+        <table id="radar-table">
+          <thead>
+            <tr>
+              <th data-sort="rank">Rank</th>
+              <th data-sort="name">Protocol</th>
+              <th data-sort="category">Category</th>
+              <th data-sort="primary_chain">Chain</th>
+              <th data-sort="tvl_usd" class="num">TVL</th>
+              <th data-sort="change_7d" class="num">7d</th>
+              <th data-sort="age_days" class="num">Age</th>
+              <th data-sort="implied_value_usd" class="num">Implied Value</th>
+              <th data-sort="launch_odds" class="num">Odds</th>
+            </tr>
+          </thead>
+          <tbody id="radar-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-live" class="view">
+      <div class="controls">
+        <input id="live-search" type="search" placeholder="Search live tokenized protocols…" aria-label="Search live tokens">
+        <span class="result-count" id="live-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Protocol</th>
+              <th>Symbol</th>
+              <th>Category</th>
+              <th>Primary Chain</th>
+              <th class="num">TVL</th>
+              <th class="num">Market Cap</th>
+              <th class="num">7d</th>
+            </tr>
+          </thead>
+          <tbody id="live-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-funnel" class="view">
+      <div class="panel">
+        <h2>758-Protocol Audit Funnel</h2>
+        <p class="muted">Every protocol in the sealed DefiLlama snapshot (as_of 2026-11-14) is accounted for deterministically.</p>
+        <div id="funnel-grid" class="funnel-grid"></div>
+      </div>
+    </section>
+
+    <section id="view-model" class="view">
+      <div class="model-grid">
+        <div class="panel">
+          <h2>Valuation Model (<code>radar-ols-v1</code>)</h2>
+          <p id="model-summary" class="muted"></p>
+          <p class="quote-box">Category shrinkage at k=50 (LOO RMSE 2.1070 vs global OLS 2.1072) is statistically indistinguishable from the global curve out of sample; retained at k=50 so category differences the data does support are not flattened to zero.</p>
+          <div id="model-metrics" class="metrics-list"></div>
+          <p id="parity-status" class="parity-pill"></p>
+        </div>
+        <div class="panel">
+          <h2>Log-Log Comps Scatter (128 Tokenized Protocols)</h2>
+          <svg id="scatter-svg" viewBox="0 0 640 360" class="scatter-svg" role="img" aria-label="Log-log scatter plot of TVL vs Market Cap"></svg>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="detail-drawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawer-title">Protocol</h2>
+        <p id="drawer-sub" class="muted"></p>
+      </div>
+      <button id="drawer-close" class="close-btn" type="button" aria-label="Close detail">&times;</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <script src="../data.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
