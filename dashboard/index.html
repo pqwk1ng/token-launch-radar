@@ -27,6 +27,8 @@
     <section class="kpis" id="kpi-strip"></section>
 
     <section id="view-board" class="view active">
+      <div id="board-funnel" class="board-funnel"></div>
+
       <div class="controls">
         <input id="search-input" type="search" placeholder="Search protocol or slug…" aria-label="Search protocols">
         <select id="cat-filter" aria-label="Filter by category"><option value="">All Categories</option></select>
@@ -52,12 +54,15 @@
               <th data-sort="change_7d" class="num">7d</th>
               <th data-sort="age_days" class="num">Age</th>
               <th data-sort="implied_value_usd" class="num">Implied Value</th>
+              <th class="range-col">P25–P75 Range</th>
               <th data-sort="launch_odds" class="num">Odds</th>
+              <th data-sort="expected_value_usd" class="num" title="Secondary: Implied Value × Launch Odds; board is ranked by Implied Value">Exp. Value*</th>
             </tr>
           </thead>
           <tbody id="radar-tbody"></tbody>
         </table>
       </div>
+      <p class="table-footnote">* Expected Value = Implied Value × Launch Odds (secondary; ranking is strictly by Implied Value).</p>
     </section>
 
     <section id="view-live" class="view">
@@ -98,6 +103,10 @@
           <p id="model-summary" class="muted"></p>
           <p class="quote-box">Category shrinkage at k=50 (LOO RMSE 2.1070 vs global OLS 2.1072) is statistically indistinguishable from the global curve out of sample; retained at k=50 so category differences the data does support are not flattened to zero.</p>
           <div id="model-metrics" class="metrics-list"></div>
+          <h3 class="subhead">Valuation LOO-CV Ablation (128 Comps)</h3>
+          <div class="table-wrap"><table class="mini-table"><thead><tr><th>Variant</th><th class="num">LOO RMSE</th><th class="num">LOO MAE</th><th class="num">LOO R²</th></tr></thead><tbody id="val-ablation-tbody"></tbody></table></div>
+          <h3 class="subhead">Launch Odds Validation (442 Strict Comps)</h3>
+          <div class="table-wrap"><table class="mini-table"><thead><tr><th>Validation</th><th class="num">Model Brier</th><th class="num">Base Brier</th><th class="num">Skill</th></tr></thead><tbody id="odds-val-tbody"></tbody></table></div>
           <p id="parity-status" class="parity-pill"></p>
         </div>
         <div class="panel">
