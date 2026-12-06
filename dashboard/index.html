@@ -35,6 +35,7 @@
         <select id="chain-filter" aria-label="Filter by chain"><option value="">All Chains</option></select>
         <button id="toggle-watchlist" class="toggle-btn" type="button">Watchlist (40)</button>
         <button id="toggle-risk" class="toggle-btn" type="button">Risk-Flagged (35)</button>
+        <span class="ev-note">* Exp. Value = Implied &times; Odds (secondary; ranked by Implied Value)</span>
         <span class="result-count" id="result-count"></span>
       </div>
 
@@ -117,6 +118,7 @@
     </section>
   </main>
 
+  <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
   <aside id="detail-drawer" class="drawer hidden" aria-hidden="true">
     <div class="drawer-head">
       <div>

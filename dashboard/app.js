@@ -123,11 +123,31 @@
     document.getElementById('risk-banner').classList.toggle('hidden', !state.riskOnly);
     document.getElementById('result-count').textContent = `${rows.length} of ${data.rows.length} protocols`;
 
+    document.querySelectorAll('#radar-table th[data-sort]').forEach((th) => {
+      const k = th.dataset.sort;
+      let ind = th.querySelector('.sort-ind');
+      if (!ind) {
+        ind = document.createElement('span');
+        ind.className = 'sort-ind';
+        th.appendChild(ind);
+      }
+      if (state.sortKey === k) {
+        ind.textContent = state.sortAsc ? '▲' : '▼';
+        ind.classList.remove('idle');
+      } else {
+        ind.textContent = '⇅';
+        ind.classList.add('idle');
+      }
+    });
+
     const tbody = document.getElementById('radar-tbody');
     tbody.innerHTML = rows.map((r) => {
       const wl = r.watchlist ? '<span class="badge badge-wl">WL</span>' : '';
       const rk = r.category_risk ? '<span class="badge badge-risk">RISK</span>' : '';
       const chCls = (r.change_7d ?? 0) >= 0 ? 'pos' : 'neg';
+      const extraChains = r.chains && r.chains.length > 1
+        ? `<span class="chain-more" title="${r.chains.join(', ')}">+${r.chains.length - 1}</span>`
+        : '';
       const pLo = logPct(r.value_low_usd).toFixed(1);
       const pHi = logPct(r.value_high_usd).toFixed(1);
       const pMid = logPct(r.implied_value_usd).toFixed(1);
@@ -136,7 +156,7 @@
         <td>#${r.rank}</td>
         <td><strong>${r.name}</strong>${wl}${rk}</td>
         <td>${r.category}</td>
-        <td>${r.primary_chain}</td>
+        <td title="${(r.chains || [r.primary_chain]).join(', ')}">${r.primary_chain}${extraChains}</td>
         <td class="num">${fmtUsd(r.tvl_usd)}</td>
         <td class="num ${chCls}">${fmtPct(r.change_7d)}</td>
         <td class="num">${r.age_days}d</td>
@@ -155,11 +175,20 @@
     const r = data.rows.find((x) => x.slug === slug);
     if (!r) return;
     document.getElementById('drawer-title').textContent = `#${r.rank} ${r.name}`;
-    document.getElementById('drawer-sub').textContent = `${r.category} · ${r.primary_chain} · ${r.age_days}d (${r.age_bucket})`;
+    const chainList = (r.chains && r.chains.length) ? r.chains.join(', ') : r.primary_chain;
+    document.getElementById('drawer-sub').textContent = `${r.category} · ${chainList} · ${r.age_days}d (${r.age_bucket})`;
 
     const sign = r.cat_offset >= 0 ? '+' : '-';
     const absOff = Math.abs(r.cat_offset).toFixed(3);
-    const formula = `ln(TVL ${fmtUsd(r.tvl_usd)}) = ${r.ln_tvl.toFixed(3)} | ${r.global_pred_ln.toFixed(3)} ${sign} ${absOff} (cat x${r.cat_mult.toFixed(3)}, n=${r.cat_n}, k=${data.model.shrinkage_k}) = ${r.pred_ln.toFixed(3)} -> exp(${r.pred_ln.toFixed(3)}) = ${fmtExactUsd(r.implied_value_usd)}`;
+    const formula = `ln(TVL ${fmtUsd(r.tvl_usd)}) = ${r.ln_tvl.toFixed(3)} | ${r.global_pred_ln.toFixed(3)} ${sign} ${absOff} (cat x${r.cat_mult.toFixed(3)}, n=${r.cat_n}, k=${data.model.shrinkage_k}) = ${r.pred_ln.toFixed(3)} <span class="nowrap">-&gt;</span> exp(${r.pred_ln.toFixed(3)}) = ${fmtExactUsd(r.implied_value_usd)}`;
+
+    const tier = r.tvl_usd >= 250e6 ? '$1,000-$2,500' : r.tvl_usd >= 50e6 ? '$500-$1,000' : '$150-$500';
+    const gas = r.primary_chain === 'Ethereum' ? '$12/tx' : r.primary_chain === 'Solana' ? '$0.05/tx' : ['Arbitrum','Optimism','Base','Polygon','zkSync Era','Linea','Scroll','Blast','Mantle','Mode','Starknet'].includes(r.primary_chain) ? '$1/tx' : '$0.50/tx';
+    const hold = r.age_days >= 730 ? '4-6 wks' : r.age_days >= 365 ? '6-8 wks' : '8-12 wks';
+    const fmtStep = (s) => {
+      const idx = s.indexOf(':');
+      return idx > 0 && idx < 42 ? `<strong>${s.slice(0, idx + 1)}</strong>${s.slice(idx + 1)}` : s;
+    };
 
     document.getElementById('drawer-body').innerHTML = `
       <div class="drawer-stats">
@@ -170,24 +199,38 @@
       </div>
       <div class="formula-box">${formula}</div>
       <h3>7-Step Farm Plan</h3>
-      <ol class="steps-list">${r.farm_steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+      <div class="farm-summary">
+        <div class="farm-pill"><span class="lbl">Chain</span><strong>${r.primary_chain}</strong></div>
+        <div class="farm-pill"><span class="lbl">Capital Tier</span><strong>${tier}</strong></div>
+        <div class="farm-pill"><span class="lbl">Est. Gas</span><strong>${gas}</strong></div>
+        <div class="farm-pill"><span class="lbl">Hold Window</span><strong>${hold}</strong></div>
+      </div>
+      <ol class="steps-list">${r.farm_steps.map((s) => `<li>${fmtStep(s)}</li>`).join('')}</ol>
     `;
     const drawer = document.getElementById('detail-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
     drawer.classList.remove('hidden');
     drawer.setAttribute('aria-hidden', 'false');
+    if (backdrop) backdrop.classList.remove('hidden');
   }
 
   window.__OPEN_DRAWER__ = openDrawer;
+
+  const closeDrawer = () => {
+    const drawer = document.getElementById('detail-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+    drawer.classList.add('hidden');
+    drawer.setAttribute('aria-hidden', 'true');
+    if (backdrop) backdrop.classList.add('hidden');
+  };
 
   document.getElementById('radar-tbody').addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-slug]');
     if (tr) openDrawer(tr.dataset.slug);
   });
-  document.getElementById('drawer-close').addEventListener('click', () => {
-    const drawer = document.getElementById('detail-drawer');
-    drawer.classList.add('hidden');
-    drawer.setAttribute('aria-hidden', 'true');
-  });
+  document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+  const backdropEl = document.getElementById('drawer-backdrop');
+  if (backdropEl) backdropEl.addEventListener('click', closeDrawer);
 
   document.getElementById('search-input').addEventListener('input', (e) => { state.q = e.target.value; renderBoard(); });
   catSel.addEventListener('change', (e) => { state.cat = e.target.value; renderBoard(); });
@@ -363,6 +406,10 @@
     ${dots}
     <text x="330" y="348" fill="#8ea0b8" font-size="11" text-anchor="middle">ln(TVL USD)</text>
     <text x="16" y="175" fill="#8ea0b8" font-size="11" transform="rotate(-90 16 175)" text-anchor="middle">ln(Market Cap USD)</text>
+    <line x1="430" y1="20" x2="452" y2="20" stroke="#f59e0b" stroke-width="2" />
+    <text x="458" y="24" fill="#e6edf7" font-size="10.5">OLS Fit</text>
+    <line x1="510" y1="20" x2="532" y2="20" stroke="#8ea0b8" stroke-width="1" stroke-dasharray="4 4" />
+    <text x="538" y="24" fill="#8ea0b8" font-size="10.5">P25–P75 Band</text>
   `;
 
   renderBoard();
